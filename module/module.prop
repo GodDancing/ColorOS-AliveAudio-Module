@@ -1,0 +1,6 @@
+id=oplus_spatializer_bridge
+name=ColorOS空间音频挂载模块 (Alive Audio)
+version=v0.11-webui
+versionCode=11
+author=OppoPods-Spatial-Lab
+description=将小米 HyperOS (Android 17 AIDL) 系统空间音频无损桥接至 ColorOS 正版 OplusEffectSpatializer 算法库（含音频库与声学模型），附带离线 WebUI 热切换与诊断。停用或卸载即 100% 恢复小米原厂杜比空间音频。

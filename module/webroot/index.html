@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ColorOS Spatializer Bridge</title>
+<style>
+  :root {
+    --canvas: #F4F5F7;
+    --card-bg: #FFFFFF;
+    --card-border: rgba(0, 0, 0, 0.048);
+    --card-shadow: 0 5px 16px rgba(0, 0, 0, 0.048);
+    --sub-bg: #F2F3F6;
+    --chip-bg: #ECEDEF;
+    --primary: #4285F4;
+    --soft-blue: #E8F0FE;
+    --emerald: #138A5C;
+    --soft-emerald: #E5F6EE;
+    --amber: #C47A00;
+    --soft-amber: #FFF3DC;
+    --danger: #E13647;
+    --soft-danger: #FDE9EB;
+    --text-primary: #1A1C1E;
+    --text-secondary: #686D76;
+    --text-muted: #8A9099;
+    --console-bg: #F3F4F8;
+    --console-fg: #212630;
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(0, 0, 0, 0.06);
+    --seg-active: #DAE9FE;
+    --seg-active-fg: #1A56C4;
+    --wave-tint: rgba(19, 138, 92, 0.055);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #121418;
+      --card-bg: #1B1E24;
+      --card-border: rgba(255, 255, 255, 0.06);
+      --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+      --sub-bg: #242831;
+      --chip-bg: #2B303B;
+      --primary: #5392F7;
+      --soft-blue: rgba(83, 146, 247, 0.18);
+      --emerald: #34D399;
+      --soft-emerald: rgba(52, 211, 153, 0.16);
+      --amber: #FBBF24;
+      --soft-amber: rgba(251, 191, 36, 0.16);
+      --danger: #FA6B7D;
+      --soft-danger: rgba(250, 89, 107, 0.16);
+      --text-primary: #F1F3F7;
+      --text-secondary: #9AA1AE;
+      --text-muted: #6F7785;
+      --console-bg: #15171D;
+      --console-fg: #DEE3ED;
+      --glass-bg: rgba(36, 40, 49, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --seg-active: rgba(83, 146, 247, 0.28);
+      --seg-active-fg: #93BFFF;
+      --wave-tint: rgba(52, 211, 153, 0.07);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 18px 14px 36px;
+    background: var(--canvas);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "HarmonyOS Sans SC", "MiSans", "PingFang SC", system-ui, sans-serif;
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header Bar */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 4px 2px;
+  }
+
+  .header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+  }
+
+  .subtitle {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Pills & Buttons */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--chip-bg);
+    color: var(--text-secondary);
+    transition: transform 140ms ease-out, background 140ms ease-out;
+  }
+
+  .pill.ok { background: var(--soft-emerald); color: var(--emerald); }
+  .pill.warn { background: var(--soft-amber); color: var(--amber); }
+  .pill.err { background: var(--soft-danger); color: var(--danger); }
+  .pill.info { background: var(--soft-blue); color: var(--primary); }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .btn-pill {
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--sub-bg);
+    color: var(--text-primary);
+    transition: transform 140ms ease-out, background 140ms ease-out, box-shadow 140ms ease-out;
+  }
+
+  .btn-pill:hover { transform: scale(1.03); }
+  .btn-pill:active { transform: scale(0.96); }
+  .btn-pill.active { background: var(--primary); color: #fff; }
+  .btn-pill.soft-blue { background: var(--soft-blue); color: var(--primary); }
+
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--card-shadow);
+    transition: transform 150ms ease-out, color 150ms ease-out;
+  }
+
+  .btn-icon:hover { transform: scale(1.06) rotate(24deg); color: var(--primary); }
+  .btn-icon:active { transform: scale(0.94); }
+  .btn-icon.spinning svg { animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 26px Continuous Squircle Card */
+  .card {
+    position: relative;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 26px;
+    padding: 18px;
+    box-shadow: var(--card-shadow);
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  .card.hero {
+    overflow: hidden;
+  }
+
+  .card.hero::before {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -30px;
+    width: 210px;
+    height: 210px;
+    border-radius: 44% 56% 62% 38% / 48% 42% 58% 52%;
+    background: var(--wave-tint);
+    pointer-events: none;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .card-title svg { color: var(--emerald); flex-shrink: 0; }
+
+  /* Segmented Liquid Glass Control */
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+  }
+
+  .field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 160ms ease-out, color 160ms ease-out, transform 120ms ease-out;
+  }
+
+  .seg-btn:active { transform: scale(0.96); }
+  .seg-btn.active {
+    background: var(--seg-active);
+    color: var(--seg-active-fg);
+  }
+
+  /* Telemetry Strip */
+  .telemetry-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .metric-well {
+    background: var(--sub-bg);
+    border-radius: 16px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .metric-val {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.3px;
+    word-break: break-word;
+  }
+
+  .metric-val.small { font-size: 12px; font-weight: 600; }
+
+  /* 5 Health Check Sub-cards */
+  .checks-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .sub-card {
+    background: var(--sub-bg);
+    border-radius: 18px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .sub-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .sub-name {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .sub-detail {
+    font-size: 12px;
+    color: var(--text-secondary);
+    word-break: break-all;
+  }
+
+  /* Collapsible Adaptive Console */
+  .console-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .chevron {
+    transition: transform 180ms ease-out;
+    color: var(--text-muted);
+  }
+  .chevron.open { transform: rotate(90deg); }
+
+  .console-body {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-body.collapsed { display: none; }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .console-box {
+    background: var(--console-bg);
+    color: var(--console-fg);
+    border-radius: 16px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%) translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: var(--card-bg);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    z-index: 99;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="title-row">
+        <h1>ColorOS Spatializer</h1>
+        <span id="overallPill" class="pill"><span class="dot"></span>检测中</span>
+      </div>
+      <div class="subtitle">OplusSpRender 桥接监控与热切换</div>
+    </div>
+    <div class="header-actions">
+      <button id="pollBtn" class="btn-pill" type="button">2s 轮询</button>
+      <button id="refreshBtn" class="btn-icon" type="button" title="刷新状态" aria-label="刷新状态">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hero Control Card -->
+  <section class="card hero">
+    <div class="card-head">
+      <div class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+        </svg>
+        <span>实时热切换控制</span>
+      </div>
+      <span id="activeEnginePill" class="pill info">ColorOS 音乐</span>
+    </div>
+
+    <div class="control-group">
+      <div>
+        <div class="field-label">
+          <span>渲染引擎模式</span>
+          <span id="modeHint">免重启即时生效</span>
+        </div>
+        <div class="segmented" id="modeSeg">
+          <button class="seg-btn active" data-mode="music" type="button">ColorOS 音乐</button>
+          <button class="seg-btn" data-mode="movie" type="button">ColorOS 影院</button>
+          <button class="seg-btn" data-mode="bypass" type="button">小米原版杜比</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">
+          <span>声学房间模型</span>
+          <span>/odm/etc/spatializer</span>
+        </div>
+        <div class="segmented" id="devSeg">
+          <button class="seg-btn active" data-devid="4" type="button">Galileo 旗舰 (Enco X3)</button>
+          <button class="seg-btn" data-devid="1" type="button">通用蓝牙耳机</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">
+          <span>响度增益补偿</span>
+          <span>软限幅防削波</span>
+        </div>
+        <div class="segmented" id="gainSeg">
+          <button class="seg-btn active" data-gain="0" type="button">0 dB 原版</button>
+          <button class="seg-btn" data-gain="3" type="button">+3 dB 均衡</button>
+          <button class="seg-btn" data-gain="6" type="button">+6 dB 饱满</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="telemetry-row">
+      <div class="metric-well">
+        <span class="metric-label">已渲染音频块</span>
+        <span class="metric-val" id="metricBlocks">--</span>
+      </div>
+      <div class="metric-well">
+        <span class="metric-label">头部追踪</span>
+        <span class="metric-val" id="metricHt">--</span>
+      </div>
+      <div class="metric-well">
+        <span class="metric-label">实时四元数</span>
+        <span class="metric-val small" id="metricQuat">--</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5-Item Health Checks -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <span>系统链路自检</span>
+      </div>
+      <span id="lastCheckTime" class="subtitle">--:--:--</span>
+    </div>
+
+    <div class="checks-grid">
+      <div class="sub-card">
+        <div class="sub-main">
+          <div class="sub-name">1. 模块文件 Overlay 挂载</div>
+          <div class="sub-detail" id="chkMountDetail">等待检测...</div>
+        </div>
+        <span id="chkMountPill" class="pill">检测中</span>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-main">
+          <div class="sub-name">2. Audio HAL 进程内存加载</div>
+          <div class="sub-detail" id="chkMapsDetail">等待检测...</div>
+        </div>
+        <span id="chkMapsPill" class="pill">检测中</span>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-main">
+          <div class="sub-name">3. OplusSpRender 实时调用</div>
+          <div class="sub-detail" id="chkCallDetail">等待检测...</div>
+        </div>
+        <span id="chkCallPill" class="pill">检测中</span>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-main">
+          <div class="sub-name">4. Spatializer 与 100Hz 头追传感器</div>
+          <div class="sub-detail" id="chkHtDetail">等待检测...</div>
+        </div>
+        <span id="chkHtPill" class="pill">检测中</span>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-main">
+          <div class="sub-name">5. 蓝牙高清音频编码 (Hi-Res)</div>
+          <div class="sub-detail" id="chkBtDetail">等待检测...</div>
+        </div>
+        <span id="chkBtPill" class="pill">检测中</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Collapsible Light-Adaptive Log Console -->
+  <section class="card">
+    <button id="consoleToggle" class="console-toggle" type="button">
+      <div class="card-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+        <span>诊断日志与报告</span>
+      </div>
+      <svg id="consoleChevron" class="chevron open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+    </button>
+
+    <div id="consoleBody" class="console-body">
+      <div class="filter-bar">
+        <div class="filter-pills" id="logFilters">
+          <button class="btn-pill active" data-filter="all" type="button">全部</button>
+          <button class="btn-pill" data-filter="bridge" type="button">Bridge</button>
+          <button class="btn-pill" data-filter="oplus" type="button">OplusSpRender</button>
+          <button class="btn-pill" data-filter="avc" type="button">SELinux</button>
+        </div>
+        <button id="copyReportBtn" class="btn-pill soft-blue" type="button">一键复制诊断报告</button>
+      </div>
+      <div id="logBox" class="console-box">正在读取日志...</div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const MOD_DIR = "/data/adb/modules/oplus_spatializer_bridge";
+  const CFG_PATH = MOD_DIR + "/config.env";
+
+  let ksuCbIdx = 0;
+  function ksuExec(cmd) {
+    return new Promise((resolve) => {
+      if (typeof window.ksu === "undefined" || typeof window.ksu.exec !== "function") {
+        resolve({ errno: -1, stdout: "", stderr: "KernelSU WebUI API unavailable (desktop preview)" });
+        return;
+      }
+      const cbName = "__ksu_cb_" + (++ksuCbIdx) + "_" + Date.now();
+      window[cbName] = (errno, stdout, stderr) => {
+        delete window[cbName];
+        resolve({ errno, stdout: stdout || "", stderr: stderr || "" });
+      };
+      try {
+        window.ksu.exec(cmd, "{}", cbName);
+      } catch (e) {
+        delete window[cbName];
+        resolve({ errno: -1, stdout: "", stderr: String(e) });
+      }
+    });
+  }
+
+  let currentMode = "music";
+  let currentDevid = "4";
+  let currentGain = "0";
+  let currentFilter = "all";
+  let pollTimer = null;
+  let lastRawLogs = "";
+  let lastSnapshotReport = "";
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function setPill(id, state, text) {
+    const el = $(id);
+    el.className = "pill " + state;
+    el.innerHTML = `<span class="dot"></span>${text}`;
+  }
+
+  function syncButtons() {
+    document.querySelectorAll("#modeSeg .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === currentMode);
+    });
+    document.querySelectorAll("#devSeg .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.devid === currentDevid);
+    });
+    document.querySelectorAll("#gainSeg .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.gain === currentGain);
+    });
+    const labels = { music: "ColorOS 音乐", movie: "ColorOS 影院", bypass: "小米杜比回退" };
+    $("activeEnginePill").textContent = labels[currentMode] || currentMode;
+    $("activeEnginePill").className = "pill " + (currentMode === "bypass" ? "warn" : "ok");
+  }
+
+  async function saveAndApplyPrefs(mode, devid, gain) {
+    currentMode = mode;
+    currentDevid = devid;
+    currentGain = gain;
+    syncButtons();
+    const cmd = [
+      `setprop debug.oplus.spatial.mode "${mode}"`,
+      `setprop debug.oplus.spatial.devid "${devid}"`,
+      `setprop debug.oplus.spatial.gain "${gain}"`,
+      `printf 'SPATIAL_MODE=%s\\nSPATIAL_DEVID=%s\\nSPATIAL_GAIN=%s\\n' "${mode}" "${devid}" "${gain}" > "${CFG_PATH}"`,
+      `chmod 644 "${CFG_PATH}"`
+    ].join(" && ");
+    const res = await ksuExec(cmd);
+    if (res.errno === 0) {
+      showToast("已即时切换并保存到模块配置");
+      setTimeout(runChecks, 450);
+    } else {
+      showToast("切换失败: " + (res.stderr || res.errno));
+    }
+  }
+
+  function renderLogs() {
+    const lines = lastRawLogs.split("\n").filter(Boolean);
+    const filtered = lines.filter((l) => {
+      if (currentFilter === "bridge") return l.includes("OplusSpatialBridge");
+      if (currentFilter === "oplus") return /OplusEffectSpatializer|oplus_spat_audiox|OplusSpatializer/i.test(l);
+      if (currentFilter === "avc") return /avc:.*denied/i.test(l);
+      return true;
+    });
+    $("logBox").textContent = filtered.length ? filtered.slice(-80).join("\n") : "（当前过滤条件下暂无日志）";
+  }
+
+  async function runChecks() {
+    $("refreshBtn").classList.add("spinning");
+    const script = `
+echo "===PROPS==="
+echo "MODE=$(getprop debug.oplus.spatial.mode)"
+echo "DEVID=$(getprop debug.oplus.spatial.devid)"
+echo "GAIN=$(getprop debug.oplus.spatial.gain)"
+[ -f "${CFG_PATH}" ] && cat "${CFG_PATH}"
+echo "===MOUNT==="
+BRIDGE_OK=0
+strings /vendor/lib64/libswspatializeraidl_ext.so 2>/dev/null | grep -q "OplusSpatialBridge" && BRIDGE_OK=1
+DLB_OK=0; [ -f /vendor/lib64/libswspatializeraidl_ext_dlb.so ] && DLB_OK=1
+OPLUS_OK=0; [ -f /vendor/lib64/soundfx/liboplus_spatializer.so ] && OPLUS_OK=1
+AUDIOX_OK=0; [ -f /vendor/lib64/liboplus_spat_audiox.so ] && AUDIOX_OK=1
+DEPS_OK=0; [ -f /vendor/lib64/libc++_shared.so ] && [ -f /vendor/lib64/libstdc++.so ] && DEPS_OK=1
+BIN_CNT=$(ls -1 /odm/etc/spatializer/*.bin 2>/dev/null | wc -l)
+echo "BRIDGE=$BRIDGE_OK DLB=$DLB_OK OPLUS=$OPLUS_OK AUDIOX=$AUDIOX_OK DEPS=$DEPS_OK BINS=$BIN_CNT"
+echo "===MAPS==="
+HAL_PID=$(pidof android.hardware.audio.service_64 audiohalservice.qti 2>/dev/null | awk '{print $1}')
+echo "HAL_PID=$HAL_PID"
+if [ -n "$HAL_PID" ]; then
+  grep -iE "libswspatializeraidl|liboplus_spatializer|liboplus_spat_audiox" "/proc/$HAL_PID/maps" 2>/dev/null | awk '{print $NF}' | sort -u
+fi
+echo "===AUDIO==="
+dumpsys audio 2>/dev/null | grep -E "isSpatializerEnabled:|mActualHeadTrackingMode:|headtracker available:" | head -n 6
+echo "===SENSOR==="
+dumpsys sensorservice 2>/dev/null | grep -i "head_tracker" | head -n 2
+echo "===BT==="
+dumpsys bluetooth_manager 2>/dev/null | grep -a -E "mCodecConfig:|Current Codec:" | head -n 4
+echo "===LOGS==="
+logcat -d -s OplusSpatialBridge OplusEffectSpatializer oplus_spat_audiox 2>/dev/null | tail -n 120
+`;
+    const res = await ksuExec(script);
+    $("refreshBtn").classList.remove("spinning");
+
+    const now = new Date();
+    $("lastCheckTime").textContent = now.toTimeString().slice(0, 8);
+
+    if (res.errno !== 0 && !res.stdout) {
+      setPill("overallPill", "warn", "预览模式");
+      $("chkMountDetail").textContent = res.stderr || "请在 KernelSU Manager WebUI 中打开";
+      return;
+    }
+
+    const sections = {};
+    let cur = "";
+    res.stdout.split("\n").forEach((line) => {
+      const m = line.match(/^===([A-Z]+)===$/);
+      if (m) {
+        cur = m[1];
+        sections[cur] = [];
+      } else if (cur) {
+        sections[cur].push(line);
+      }
+    });
+
+    // 0. Sync props
+    const propText = (sections.PROPS || []).join("\n");
+    const mMode = propText.match(/MODE=(\w+)/) || propText.match(/SPATIAL_MODE=(\w+)/);
+    const mDevid = propText.match(/DEVID=(\w+)/) || propText.match(/SPATIAL_DEVID=(\w+)/);
+    const mGain = propText.match(/GAIN=(\w+)/) || propText.match(/SPATIAL_GAIN=(\w+)/);
+    if (mMode && ["music", "movie", "bypass"].includes(mMode[1])) currentMode = mMode[1];
+    if (mDevid && ["1", "4"].includes(mDevid[1])) currentDevid = mDevid[1];
+    if (mGain && ["0", "3", "6"].includes(mGain[1])) currentGain = mGain[1];
+    syncButtons();
+
+    // 1. Mount check
+    const mountLine = (sections.MOUNT || []).join(" ");
+    const bOk = /BRIDGE=1/.test(mountLine);
+    const dOk = /DLB=1/.test(mountLine);
+    const oOk = /OPLUS=1/.test(mountLine);
+    const sOk = /AUDIOX=1/.test(mountLine);
+    const depsOk = /DEPS=1/.test(mountLine);
+    const bins = (mountLine.match(/BINS=(\d+)/) || [0, "0"])[1];
+    const mountAllOk = bOk && dOk && oOk && sOk && depsOk && parseInt(bins, 10) >= 6;
+    setPill("chkMountPill", mountAllOk ? "ok" : "err", mountAllOk ? "已挂载" : "挂载异常");
+    $("chkMountDetail").textContent =
+      `桥接库:${bOk ? "✓" : "✗"}  兜底:${dOk ? "✓" : "✗"}  Spatializer:${oOk ? "✓" : "✗"}  AudioX:${sOk ? "✓" : "✗"}  依赖:${depsOk ? "✓" : "✗"}  模型:${bins}`;
+
+    // 2. HAL process maps check
+    const mapsLines = sections.MAPS || [];
+    const pidMatch = (mapsLines[0] || "").match(/HAL_PID=(\d+)/);
+    const halPid = pidMatch ? pidMatch[1] : "";
+    const loadedBridge = mapsLines.some((l) => l.includes("libswspatializeraidl_ext.so"));
+    const loadedOplus = mapsLines.some((l) => l.includes("liboplus_spatializer.so") || l.includes("liboplus_spat_audiox.so"));
+    if (loadedBridge && loadedOplus) {
+      setPill("chkMapsPill", "ok", "已加载");
+      $("chkMapsDetail").textContent = `HAL PID ${halPid} 已载入桥接库与 ColorOS OplusEffectSpatializer`;
+    } else if (loadedBridge) {
+      setPill("chkMapsPill", "warn", "待触发");
+      $("chkMapsDetail").textContent = `HAL PID ${halPid} 已载入桥接库，播放空间音频后将懒加载 Oplus 库`;
+    } else {
+      setPill("chkMapsPill", "err", "未加载");
+      $("chkMapsDetail").textContent = halPid ? `HAL PID ${halPid} 未发现桥接库映射，请检查重启与 SELinux` : "未检测到 audiohalservice 进程";
+    }
+
+    // 3. OplusSpRender call status from logs
+    const logLines = sections.LOGS || [];
+    lastRawLogs = logLines.join("\n");
+    renderLogs();
+
+    const statusLines = logLines.filter((l) => l.includes("OplusSpatialBridge") && l.includes("STATUS blocks="));
+    const initLines = logLines.filter((l) => l.includes("OplusSpatialBridge") && l.includes("initialized!"));
+    const errLines = logLines.filter((l) => l.includes("OplusSpatialBridge") && /Failed|failed|Missing/i.test(l));
+
+    if (currentMode === "bypass") {
+      setPill("chkCallPill", "warn", "杜比回退");
+      $("chkCallDetail").textContent = "当前处于小米原版杜比回退模式";
+    } else if (statusLines.length > 0) {
+      const last = statusLines[statusLines.length - 1];
+      const blocks = (last.match(/blocks=(\d+)/) || [0, "--"])[1];
+      const ht = (last.match(/ht=(\d)/) || [0, "0"])[1];
+      const q = (last.match(/q=([^\s]+)/) || [0, "--"])[1];
+      $("metricBlocks").textContent = blocks;
+      $("metricHt").textContent = ht === "1" ? "已激活" : "固定";
+      $("metricQuat").textContent = q;
+      setPill("chkCallPill", "ok", "调用成功");
+      $("chkCallDetail").textContent = `OplusSpRender 正常运行中，累计处理 ${blocks} 块 (512帧/块)`;
+    } else if (initLines.length > 0) {
+      setPill("chkCallPill", "ok", "已初始化");
+      $("chkCallDetail").textContent = "OplusSpRender 初始化成功，等待播放音频进入渲染";
+    } else if (errLines.length > 0) {
+      setPill("chkCallPill", "err", "调用失败");
+      $("chkCallDetail").textContent = errLines[errLines.length - 1].slice(-90);
+    } else {
+      setPill("chkCallPill", "warn", "待播放");
+      $("chkCallDetail").textContent = "尚未检测到播放调用，开启空间音频并播放音乐后刷新";
+    }
+
+    // 4. Spatializer & HeadTracker
+    const audioText = (sections.AUDIO || []).join(" ");
+    const sensorText = (sections.SENSOR || []).join(" ");
+    const spOn = /isSpatializerEnabled:true/.test(audioText);
+    const htAvail = /headtracker available:true/.test(audioText);
+    const htWorld = /mActualHeadTrackingMode:HEAD_TRACKING_MODE_RELATIVE_WORLD/.test(audioText);
+    const hasSensor = /head_tracker/i.test(sensorText);
+    if (spOn && htAvail && htWorld) {
+      setPill("chkHtPill", "ok", "头追在线");
+      $("chkHtDetail").textContent = `Spatializer=开启 · 100Hz 传感器=${hasSensor ? "已注册" : "未知"} · RELATIVE_WORLD`;
+    } else if (spOn) {
+      setPill("chkHtPill", "warn", "固定模式");
+      $("chkHtDetail").textContent = `Spatializer=开启 · headtracker=${htAvail ? "可用" : "未激活"}`;
+    } else {
+      setPill("chkHtPill", "warn", "未开启");
+      $("chkHtDetail").textContent = "Android Spatializer 当前关闭（请在 OppoPods 中开启空间音频）";
+    }
+
+    // 5. Bluetooth codec
+    const btText = (sections.BT || []).join(" ");
+    const lhdc = /LHDC/i.test(btText);
+    const srMatch = btText.match(/mSampleRate:0x[0-9a-f]+\((\d+)\)/i);
+    const bitsMatch = btText.match(/mBitsPerSample:0x[0-9a-f]+\((\d+)\)/i);
+    if (lhdc) {
+      setPill("chkBtPill", "ok", "LHDCv5");
+      $("chkBtDetail").textContent = `LHDCv5 · ${srMatch ? srMatch[1] + " Hz" : "48000 Hz"} · ${bitsMatch ? bitsMatch[1] + "-bit" : "24-bit"}`;
+    } else if (btText.trim()) {
+      setPill("chkBtPill", "warn", "非 LHDC");
+      $("chkBtDetail").textContent = btText.slice(0, 80);
+    } else {
+      setPill("chkBtPill", "warn", "未连接");
+      $("chkBtDetail").textContent = "当前未检测到活跃蓝牙 A2DP 编码";
+    }
+
+    // Overall status pill
+    if (!mountAllOk || errLines.length > 0) {
+      setPill("overallPill", "err", "存在异常");
+    } else if (currentMode === "bypass") {
+      setPill("overallPill", "warn", "杜比回退");
+    } else if (statusLines.length > 0 && loadedOplus) {
+      setPill("overallPill", "ok", "ColorOS 运行中");
+    } else if (mountAllOk) {
+      setPill("overallPill", "info", "已就绪");
+    }
+
+    lastSnapshotReport = [
+      `=== ColorOS Spatializer Bridge Diagnostic (${now.toISOString()}) ===`,
+      `Mode: ${currentMode} | DevID: ${currentDevid} | Gain: +${currentGain}dB`,
+      `Mount: ${$("chkMountDetail").textContent}`,
+      `HAL Maps: ${$("chkMapsDetail").textContent}`,
+      `OplusSpRender: ${$("chkCallDetail").textContent}`,
+      `Spatializer/HT: ${$("chkHtDetail").textContent}`,
+      `Bluetooth: ${$("chkBtDetail").textContent}`,
+      `--- Recent Logs ---`,
+      lastRawLogs.split("\n").slice(-40).join("\n")
+    ].join("\n");
+  }
+
+  // Event bindings
+  document.querySelectorAll("#modeSeg .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => saveAndApplyPrefs(b.dataset.mode, currentDevid, currentGain));
+  });
+  document.querySelectorAll("#devSeg .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => saveAndApplyPrefs(currentMode, b.dataset.devid, currentGain));
+  });
+  document.querySelectorAll("#gainSeg .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => saveAndApplyPrefs(currentMode, currentDevid, b.dataset.gain));
+  });
+  $("refreshBtn").addEventListener("click", runChecks);
+
+  $("pollBtn").addEventListener("click", () => {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      $("pollBtn").classList.remove("active");
+      showToast("已停止自动轮询");
+    } else {
+      $("pollBtn").classList.add("active");
+      runChecks();
+      pollTimer = setInterval(runChecks, 2000);
+      showToast("已开启每 2 秒自动轮询");
+    }
+  });
+
+  $("consoleToggle").addEventListener("click", () => {
+    $("consoleBody").classList.toggle("collapsed");
+    $("consoleChevron").classList.toggle("open");
+  });
+
+  document.querySelectorAll("#logFilters .btn-pill").forEach((b) => {
+    b.addEventListener("click", () => {
+      currentFilter = b.dataset.filter;
+      document.querySelectorAll("#logFilters .btn-pill").forEach((x) => x.classList.toggle("active", x === b));
+      renderLogs();
+    });
+  });
+
+  $("copyReportBtn").addEventListener("click", async () => {
+    if (!lastSnapshotReport) {
+      showToast("暂无诊断报告，请先刷新");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(lastSnapshotReport);
+      showToast("完整诊断报告已复制到剪贴板");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = lastSnapshotReport;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("完整诊断报告已复制到剪贴板");
+    }
+  });
+
+  runChecks();
+})();
+</script>
+</body>
+</html>

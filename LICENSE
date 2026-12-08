@@ -1,0 +1,16 @@
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+Note: This license applies to all original source code, build scripts,
+module scripts, and WebUI assets in this repository. Precompiled
+proprietary vendor libraries and acoustic model files under
+`module/system/` remain the intellectual property of their respective
+copyright holders (OPPO / ColorOS / Dolby) and are included solely for
+interoperability and research purposes.
+
+For the full text of the GNU General Public License v3.0, see:
+https://www.gnu.org/licenses/gpl-3.0.txt

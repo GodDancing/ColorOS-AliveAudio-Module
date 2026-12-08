@@ -1,0 +1,17 @@
+# Build & Release artifacts
+*.zip
+native/build/
+*.o
+*.d
+
+# Local OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Captured device logs
+captures/
+
+# Staging audit reports
+FORK_REPORT.md
+SANITIZATION_REPORT.md
